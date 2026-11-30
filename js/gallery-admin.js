@@ -38,7 +38,7 @@
         <td>${a.visibility === "public" ? "Publik" : "Khusus anggota"}</td>
         <td><span class="badge">${a.status === "published" ? "Terbit" : "Draft"}</span></td>
         <td class="actions">
-          <button class="btn btn-small" data-act="media" data-id="${utils.escapeHtml(a.id)}" type="button">Foto/Video</button>
+          <button class="btn btn-small" data-act="media" data-id="${utils.escapeHtml(a.id)}" type="button">📸 Foto/Video</button>
           <button class="btn btn-small btn-outline-dark" data-act="edit" data-id="${utils.escapeHtml(a.id)}" type="button">Ubah</button>
           <button class="btn btn-small btn-danger" data-act="del" data-id="${utils.escapeHtml(a.id)}" type="button">Hapus</button>
         </td>
@@ -176,16 +176,16 @@
       let ok = 0;
       const problems = [];
       for (let i = 0; i < files.length; i++) {
-        upBtn.textContent = "Mengunggah " + (i + 1) + " dari " + files.length + "...";
+        upBtn.textContent = "☁️ Mengunggah " + (i + 1) + " dari " + files.length + " ke Google Drive...";
         const { error } = await gallery.uploadMedia(files[i], current, profile.id, caption);
         if (error) problems.push(files[i].name + ": " + error); else ok++;
       }
       upBtn.disabled = false;
-      upBtn.textContent = "Unggah";
+      upBtn.textContent = "☁️ Unggah ke Google Drive";
       upForm.reset();
 
       if (problems.length) show(upMsg, "error", ok + " file berhasil. Gagal: " + problems.join(" | "));
-      else show(upMsg, "success", ok + " file berhasil diunggah.");
+      else show(upMsg, "success", "✅ " + ok + " file berhasil disimpan ke Google Drive!");
       loadMedia();
       loadAlbums();
     });

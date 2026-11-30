@@ -52,33 +52,45 @@
               </select>
             </div>
           </div>
-          <button id="btn-submit" class="btn" type="submit">Simpan Album</button>
+          <button id="btn-submit" class="btn" type="submit">💾 Simpan Album</button>
           <button id="btn-cancel" class="btn btn-outline-dark is-hidden" type="button">Batal Ubah</button>
+          <p class="hint" style="margin-top:0.6rem;color:var(--text-muted);font-size:0.9rem;">
+            💡 <em>Setelah album disimpan, silakan klik tombol biru <b>[📸 Foto/Video]</b> pada tabel di bawah untuk memilih dan mengunggah file langsung ke Google Drive.</em>
+          </p>
         </form>
       </div>
 
-      <h2 style="margin-top:2rem">Daftar Album</h2>
-      <div class="table-wrap">
+      <div style="background:#eef3f9;border-left:4px solid var(--gold);padding:0.75rem 1rem;border-radius:6px;margin-top:2rem;">
+        <strong style="color:var(--navy);">📁 Daftar Album Galeri</strong>
+        <p style="margin:0.25rem 0 0;font-size:0.875rem;color:#4b5563;">
+          Untuk menambah foto/video ke album yang sudah ada, klik tombol <b>📸 Foto/Video</b> pada baris album yang diinginkan.
+        </p>
+      </div>
+
+      <div class="table-wrap" style="margin-top:0.75rem;">
         <table class="data-table">
           <thead><tr><th>Album</th><th>Akses</th><th>Status</th><th>Aksi</th></tr></thead>
           <tbody id="table-body"></tbody>
         </table>
       </div>
 
-      <div id="media-panel" class="form-card is-hidden" style="margin-top:2rem">
-        <h1 id="media-title">Foto & Video</h1>
+      <div id="media-panel" class="form-card is-hidden" style="margin-top:2rem;border:2px solid var(--gold);">
+        <h1 id="media-title">📸 Foto & Video</h1>
+        <div style="background:#f0fdf4;border:1px solid #bbf7d0;padding:0.5rem 0.75rem;border-radius:6px;font-size:0.85rem;color:#166534;margin-bottom:1rem;">
+          ☁️ File foto & video yang diunggah di bawah ini otomatis disimpan ke <b>Google Drive</b> dan ditampilkan di portal.
+        </div>
         <div id="up-msg" class="is-hidden" role="alert"></div>
         <form id="form-upload" novalidate>
           <div class="form-group">
-            <label for="files">Pilih file</label>
+            <label for="files">Pilih file foto atau video dari perangkat</label>
             <input id="files" name="files" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm">
             <span class="hint">Foto: JPG, PNG, WEBP maksimal 5 MB. Video: MP4 atau WEBM maksimal 50 MB. Boleh memilih banyak file sekaligus.</span>
           </div>
           <div class="form-group">
             <label for="caption">Keterangan (opsional, untuk semua file yang dipilih)</label>
-            <input id="caption" name="caption" type="text" maxlength="200">
+            <input id="caption" name="caption" type="text" maxlength="200" placeholder="Contoh: Suasana ramah tamah">
           </div>
-          <button id="btn-upload" class="btn" type="submit">Unggah</button>
+          <button id="btn-upload" class="btn" type="submit">☁️ Unggah ke Google Drive</button>
         </form>
         <h3 style="margin-top:1.5rem">Isi Album</h3>
         <div id="media-grid" class="media-grid"></div>
