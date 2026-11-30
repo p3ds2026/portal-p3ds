@@ -76,9 +76,10 @@
         <p><a href="berita.html">&larr; Kembali ke daftar berita</a></p>
         
         <div class="font-resizer-bar">
-          <div class="meta" style="margin-bottom:0;">
+          <div class="meta" style="margin-bottom:0; display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
             <span class="${catConfig.class}">${utils.escapeHtml(catConfig.label)}</span>
-            <span style="color:var(--muted); font-size:0.85rem; margin-left:0.35rem;">${utils.formatDate(data.published_at)}</span>
+            <span style="color:var(--muted); font-size:0.85rem;">${utils.formatDate(data.published_at)}</span>
+            <span id="detail-views-count" class="meta-views" title="Jumlah pembaca artikel ini">👁️ ${Number(data.views || 0).toLocaleString("id-ID")}x dibaca</span>
           </div>
           <div class="font-btn-group">
             <span class="font-resizer-title">🔍 Huruf:</span>
@@ -100,6 +101,22 @@
 
     // Inisialisasi Pengatur Ukuran Huruf
     initFontResizer();
+
+    // Catat hitungan pembaca (+1) secara aman per sesi kunjungan
+    const viewSessionKey = "p3ds_viewed_news_" + id;
+    if (!sessionStorage.getItem(viewSessionKey)) {
+      sessionStorage.setItem(viewSessionKey, "true");
+      if (news.incrementViews) {
+        news.incrementViews(id).then(function (newViews) {
+          if (newViews !== null && newViews !== undefined) {
+            const elCount = document.getElementById("detail-views-count");
+            if (elCount) {
+              elCount.textContent = `👁️ ${Number(newViews).toLocaleString("id-ID")}x dibaca`;
+            }
+          }
+        });
+      }
+    }
 
     // Inisialisasi Fitur Dengarkan Berita (Text-to-Speech)
     if (window.P3DS.audioReader) {

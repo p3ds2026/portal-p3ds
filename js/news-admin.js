@@ -28,11 +28,11 @@
 
   async function loadTable() {
     const body = document.getElementById("table-body");
-    body.innerHTML = '<tr><td colspan="5">Memuat...</td></tr>';
+    body.innerHTML = '<tr><td colspan="6">Memuat...</td></tr>';
     const { data, error } = await news.listAll();
-    if (error) { body.innerHTML = '<tr><td colspan="5">Data belum dapat dimuat.</td></tr>'; return; }
+    if (error) { body.innerHTML = '<tr><td colspan="6">Data belum dapat dimuat.</td></tr>'; return; }
     rows = data;
-    if (!rows.length) { body.innerHTML = '<tr><td colspan="5">Belum ada berita. Silakan tulis berita pertama di atas.</td></tr>'; return; }
+    if (!rows.length) { body.innerHTML = '<tr><td colspan="6">Belum ada berita. Silakan tulis berita pertama di atas.</td></tr>'; return; }
     
     const isAdminOrPengurus = profile && (profile.role === "admin" || profile.role === "pengurus");
 
@@ -40,11 +40,13 @@
       // Korwil hanya berhak ubah/hapus berita miliknya sendiri. Admin & Pengurus berhak atas semua.
       const isOwner = profile && r.author_id && r.author_id === profile.id;
       const canManage = isAdminOrPengurus || isOwner;
+      const viewCount = Number(r.views || 0);
 
       return `<tr>
         <td>${utils.escapeHtml(r.title)}</td>
         <td>${utils.escapeHtml(r.category)}</td>
         <td><span class="badge">${r.status === "published" ? "Terbit" : "Draft"}</span>${r.visibility === "member" ? '<span class="badge">Anggota</span>' : ""}</td>
+        <td style="text-align:center; font-weight:600;"><span class="badge" style="background:#f8fafc; border:1px solid #cbd5e1; color:#334155; font-size:0.78rem;" title="${viewCount} kali dibaca">👁️ ${viewCount.toLocaleString("id-ID")}</span></td>
         <td>${utils.formatDate(r.published_at || r.created_at)}</td>
         <td class="actions">
           ${canManage ? `

@@ -1,7 +1,7 @@
 // Modul Berita & Pengumuman. Semua akses data tabel public.announcements ada di sini.
 (function () {
   const { db, utils } = window.P3DS;
-  const FIELDS = "id, title, summary, content, category, cover_url, visibility, status, published_at, created_at, author_id";
+  const FIELDS = "*";
 
   // ----- Ambil data -----
   function latest(limit = 3) {
@@ -52,6 +52,20 @@
     return db.from("announcements").delete().eq("id", id);
   }
 
+  // Tambah hitungan pembaca artikel (+1) secara atomik
+  async function incrementViews(id) {
+    if (!id || !db) return null;
+    try {
+      const { data, error } = await db.rpc("increment_announcement_views", { announcement_id: id });
+      if (!error && data !== null && data !== undefined) {
+        return Number(data);
+      }
+    } catch (e) {
+      console.warn("Gagal mencatat hitungan pembaca:", e);
+    }
+    return null;
+  }
+
   const CATEGORY_MAP = {
     berita: { label: "Berita", class: "badge" },
     pengumuman: { label: "Pengumuman", class: "badge" },
@@ -85,11 +99,17 @@
     const catConfig = CATEGORY_MAP[item.category] || { label: item.category || "Berita", class: "badge" };
     const catBadge = `<span class="${catConfig.class}">${utils.escapeHtml(catConfig.label)}</span>`;
     const dukaBorder = isDuka ? ' style="border-top:4px solid #1a252f;"' : "";
+    const viewsCount = Number(item.views || 0);
+    const viewsHtml = `<span class="meta-views" title="Sudah dibaca ${viewsCount} kali">👁️ ${viewsCount.toLocaleString("id-ID")}</span>`;
     return `
       <article class="card"${dukaBorder}>
         ${coverHtml}
         <div class="card-body">
-          <div class="meta">${catBadge}${lock}${utils.formatDate(item.published_at)}</div>
+          <div class="meta">
+            ${catBadge}${lock}
+            <span>${utils.formatDate(item.published_at)}</span>
+            ${viewsHtml}
+          </div>
           <h3><a href="berita.html?id=${encodeURIComponent(item.id)}">${utils.escapeHtml(item.title)}</a></h3>
           <p>${utils.escapeHtml(text)}</p>
           <div style="margin-top:auto; padding-top:0.75rem;">
@@ -109,6 +129,6 @@
 
   window.P3DS.news = {
     latest, listPublished, listAll, getById, countPublished,
-    create, update, remove, cardHtml, renderLatest,
+    create, update, remove, incrementViews, cardHtml, renderLatest,
   };
 })();
