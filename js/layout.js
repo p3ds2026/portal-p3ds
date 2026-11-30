@@ -25,9 +25,11 @@
       <div class="container header-top">
         <a class="brand" href="index.html">
           <img class="brand-logo" src="img/logo.jpg" alt="Logo PPDS">
-          <span>
+          <span class="brand-text">
             <span class="brand-name">PORTAL PPDS</span>
-            <span class="brand-sub">Pensiunan Pertamina Dumai – Sei Pakning</span>
+            <span class="brand-sub">
+              <span class="brand-sub-part">Pensiunan Pertamina</span><span class="brand-sub-sep"> </span><span class="brand-sub-part">Dumai – Sei Pakning</span>
+            </span>
           </span>
         </a>
         <div class="header-actions">
