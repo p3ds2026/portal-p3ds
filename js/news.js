@@ -61,22 +61,37 @@
 
   // ----- Tampilan -----
   function cardHtml(item) {
+    const isDuka = item.category === "duka";
     const cover = utils.safeUrl(item.cover_url);
-    const coverHtml = cover
-      ? `<img class="card-cover" src="${utils.escapeHtml(cover)}" alt="" loading="lazy">`
-      : `<div class="card-cover placeholder">PPDS</div>`;
-    const text = item.summary || utils.shorten(item.content, 140);
+    let coverHtml = "";
+    if (cover) {
+      coverHtml = `<img class="card-cover" src="${utils.escapeHtml(cover)}" alt="" loading="lazy">`;
+    } else if (isDuka) {
+      coverHtml = `
+        <div class="card-cover placeholder placeholder-duka">
+          <div class="duka-cover-icon">🕊️</div>
+          <div class="duka-cover-title">KABAR DUKA CITA PPDS</div>
+          <div class="duka-cover-sub">Inna lillahi wa inna ilaihi raji'un</div>
+        </div>`;
+    } else {
+      coverHtml = `<div class="card-cover placeholder">PPDS</div>`;
+    }
+
+    let rawText = item.summary || item.content || "";
+    // Bersihkan karakter markdown (*, _, #) agar cuplikan di kartu bersih dan rapi
+    const cleanText = rawText.replace(/[*_~`#]/g, "").replace(/\s+/g, " ").trim();
+    const text = utils.shorten(cleanText, 140);
     const lock = item.visibility === "member" ? '<span class="badge">Khusus Anggota</span>' : "";
     const catConfig = CATEGORY_MAP[item.category] || { label: item.category || "Berita", class: "badge" };
     const catBadge = `<span class="${catConfig.class}">${utils.escapeHtml(catConfig.label)}</span>`;
-    const dukaBorder = item.category === "duka" ? ' style="border-top:4px solid #1a252f;"' : "";
+    const dukaBorder = isDuka ? ' style="border-top:4px solid #1a252f;"' : "";
     return `
       <article class="card"${dukaBorder}>
         ${coverHtml}
         <div class="card-body">
           <div class="meta">${catBadge}${lock}${utils.formatDate(item.published_at)}</div>
           <h3><a href="berita.html?id=${encodeURIComponent(item.id)}">${utils.escapeHtml(item.title)}</a></h3>
-          <p>${utils.escapeHtml(utils.shorten(text, 140))}</p>
+          <p>${utils.escapeHtml(text)}</p>
           <div style="margin-top:auto; padding-top:0.75rem;">
             <a href="berita.html?id=${encodeURIComponent(item.id)}" class="read-more">Baca Selengkapnya &rarr;</a>
           </div>
