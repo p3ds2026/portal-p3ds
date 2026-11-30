@@ -22,6 +22,8 @@
     if (window._updateCoverPreview) window._updateCoverPreview(null);
     document.getElementById("form-title").textContent = "Tulis Berita / Pengumuman Baru";
     document.getElementById("btn-cancel").classList.add("is-hidden");
+    const dukaHint = document.getElementById("duka-template-hint");
+    if (dukaHint) dukaHint.classList.add("is-hidden");
   }
 
   async function loadTable() {
@@ -125,24 +127,23 @@
     const dukaHint = document.getElementById("duka-template-hint");
     const btnLoadDuka = document.getElementById("btn-load-duka-template");
 
-    if (selCategory && dukaHint) {
-      function checkCatDuka() {
-        if (selCategory.value === "duka") {
-          dukaHint.classList.remove("is-hidden");
-        } else {
-          dukaHint.classList.add("is-hidden");
-        }
+    function checkCatDuka() {
+      if (!selCategory || !dukaHint) return;
+      if (selCategory.value === "duka") {
+        dukaHint.classList.remove("is-hidden");
+      } else {
+        dukaHint.classList.add("is-hidden");
       }
-      selCategory.addEventListener("change", checkCatDuka);
-      checkCatDuka();
     }
 
-    if (btnLoadDuka) {
-      btnLoadDuka.addEventListener("click", function () {
-        if (!form.title.value || form.title.value.trim() === "") {
-          form.title.value = "Kabar Duka Cita: Telah Berpulang Bapak/Ibu [Nama]";
-        }
+    function applyDukaTemplate() {
+      if (!form.title.value || form.title.value.trim() === "") {
+        form.title.value = "Kabar Duka Cita: Telah Berpulang Bapak/Ibu [Nama]";
+      }
+      if (!form.summary.value || form.summary.value.trim() === "") {
         form.summary.value = "Inna lillahi wa inna ilaihi raji'un. Telah berpulang ke rahmatullah rekan/saudara kita tercinta keluarga besar Pensiunan Pertamina Dumai – Sei Pakning.";
+      }
+      if (!form.content.value || form.content.value.trim() === "") {
         form.content.value = `Inna lillahi wa inna ilaihi raji'un.
 
 Telah berpulang ke rahmatullah, rekan/saudara kita tercinta:
@@ -160,9 +161,30 @@ Telah berpulang ke rahmatullah, rekan/saudara kita tercinta:
 - Tempat Pemakaman: [TPU ...]
 
 Keluarga Besar Pensiunan Pertamina Dumai – Sei Pakning (PPDS) turut berbelasungkawa yang sedalam-dalamnya. Semoga almarhum/almarhumah husnul khotimah, diampuni segala dosa dan kekhilafannya, serta keluarga yang ditinggalkan diberikan ketabahan dan keikhlasan. Aamiin ya Rabbal 'alamin.`;
-        form.content.focus();
-        show(msg, "success", "📋 Format kabar duka cita berhasil disisipkan. Silakan lengkapi nama, tanggal, dan alamat rumah duka.");
-      });
+      }
+      form.content.focus();
+      show(msg, "success", "📋 Format kabar duka cita siap digunakan. Silakan lengkapi nama, tanggal, dan alamat rumah duka.");
+    }
+
+    if (selCategory && dukaHint) {
+      selCategory.addEventListener("change", checkCatDuka);
+      checkCatDuka();
+    }
+
+    if (btnLoadDuka) {
+      btnLoadDuka.addEventListener("click", applyDukaTemplate);
+    }
+
+    // Periksa parameter URL jika halaman dibuka untuk membuat kabar duka (?category=duka)
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramCat = urlParams.get("category");
+    if (paramCat && selCategory) {
+      selCategory.value = paramCat;
+      checkCatDuka();
+      if (paramCat === "duka") {
+        document.getElementById("form-title").textContent = "Tulis Kabar Duka Cita Baru";
+        applyDukaTemplate();
+      }
     }
 
     if (coverUrlManual) {
@@ -250,6 +272,7 @@ Keluarga Besar Pensiunan Pertamina Dumai – Sei Pakning (PPDS) turut berbelasun
         form.id.value = row.id;
         form.title.value = row.title;
         form.category.value = row.category;
+        checkCatDuka();
         form.summary.value = row.summary || "";
         form.content.value = row.content;
         form.cover_url.value = row.cover_url || "";
@@ -315,7 +338,15 @@ Keluarga Besar Pensiunan Pertamina Dumai – Sei Pakning (PPDS) turut berbelasun
       btn.disabled = false;
       btn.textContent = "💾 Simpan & Terbitkan";
 
-      if (error) { show(msg, "error", "Berita gagal disimpan. Pastikan Anda berstatus pengurus/korwil/admin aktif."); return; }
+      if (error) {
+        console.error("Gagal simpan berita:", error);
+        let errMsg = "Berita gagal disimpan: " + (error.message || "Pastikan Anda berstatus pengurus/korwil/admin aktif.");
+        if (error.message && error.message.includes("announcements_category_check")) {
+          errMsg = "⚠️ Database Supabase belum mengizinkan kategori Duka Cita / Kesehatan. Harap jalankan perintah SQL di Supabase SQL Editor: ALTER TABLE public.announcements DROP CONSTRAINT IF EXISTS announcements_category_check;";
+        }
+        show(msg, "error", errMsg);
+        return;
+      }
       show(msg, "success", id ? "Berita berhasil diperbarui." : "Berita berhasil disimpan.");
 
       // Kirim Notifikasi Otomatis ke Layar HP jika opsi dicentang dan status diterbitkan
