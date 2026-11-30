@@ -227,7 +227,7 @@ Keluarga Besar Pensiunan Pertamina Dumai – Sei Pakning (PPDS) turut berbelasun
           // Prioritas 1: Unggah langsung ke Google Drive (Hemat kuota Supabase)
           if (window.P3DS && window.P3DS.gdrive && window.P3DS.gdrive.uploadToDrive) {
             try {
-              const driveRes = await window.P3DS.gdrive.uploadToDrive(file, "PORTAL PPDS - Foto Berita");
+              const driveRes = await window.P3DS.gdrive.uploadToDrive(file, "Foto Berita");
               if (driveRes && driveRes.url) {
                 publicUrl = driveRes.url;
                 updateCoverPreview(publicUrl);

@@ -107,7 +107,7 @@
     // Prioritas 1: Unggah ke Google Drive melalui Google Apps Script (hemat kuota Supabase)
     if (window.P3DS && window.P3DS.gdrive && window.P3DS.gdrive.uploadToDrive) {
       try {
-        const folderName = "PORTAL PPDS - Galeri " + (album.title || "");
+        const folderName = "Galeri " + (album.title || "").trim();
         const driveRes = await window.P3DS.gdrive.uploadToDrive(file, folderName);
         if (driveRes && driveRes.url) {
           filePath = driveRes.url;

@@ -208,7 +208,7 @@
           // Prioritas 1: Unggah langsung ke Google Drive (Kapasitas 15 GB, hemat Supabase)
           if (window.P3DS && window.P3DS.gdrive && window.P3DS.gdrive.uploadToDrive) {
             try {
-              const driveRes = await window.P3DS.gdrive.uploadToDrive(file, "PORTAL PPDS - Album Nostalgia");
+              const driveRes = await window.P3DS.gdrive.uploadToDrive(file, "Album Nostalgia");
               if (driveRes && driveRes.url) {
                 publicUrl = driveRes.url;
                 urlInput.value = publicUrl;
