@@ -61,7 +61,8 @@
 
     const denied = document.getElementById("denied");
     const panel = document.getElementById("panel");
-    const isStaff = profile.status === "active" && (profile.role === "pengurus" || profile.role === "admin");
+    const isKorwil = profile.role === "korwil" || (window.P3DS.korwil && window.P3DS.korwil.isUserKorwilSync && window.P3DS.korwil.isUserKorwilSync(profile.id));
+    const isStaff = profile.status === "active" && (profile.role === "pengurus" || profile.role === "admin" || profile.role === "korwil" || isKorwil);
     if (!isStaff) { denied.classList.remove("is-hidden"); return; }
     panel.classList.remove("is-hidden");
 
