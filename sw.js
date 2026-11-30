@@ -1,5 +1,5 @@
 // Service Worker untuk PORTAL PPDS (Progressive Web App)
-const CACHE_NAME = "p3ds-cache-v5";
+const CACHE_NAME = "p3ds-cache-v6";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -8,12 +8,16 @@ const STATIC_ASSETS = [
   "/agenda.html",
   "/panduan.html",
   "/nostalgia.html",
+  "/kelola-berita.html",
   "/css/style.css",
   "/js/config.js",
   "/js/supabase-client.js",
   "/js/utils.js",
   "/js/layout.js",
   "/js/auth.js",
+  "/js/news.js",
+  "/js/berita-page.js",
+  "/js/news-admin.js",
   "/img/logo.jpg",
   "/img/icon-192.png",
   "/img/icon-512.png",

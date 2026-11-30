@@ -102,10 +102,12 @@
     // Inisialisasi Pengatur Ukuran Huruf
     initFontResizer();
 
-    // Catat hitungan pembaca (+1) secara aman per sesi kunjungan
+    // Catat hitungan pembaca (+1) secara aman (jeda 10 detik untuk mencegah spam reload cepat)
     const viewSessionKey = "p3ds_viewed_news_" + id;
-    if (!sessionStorage.getItem(viewSessionKey)) {
-      sessionStorage.setItem(viewSessionKey, "true");
+    const lastViewTime = Number(sessionStorage.getItem(viewSessionKey) || 0);
+    const now = Date.now();
+    if (now - lastViewTime > 10000) {
+      sessionStorage.setItem(viewSessionKey, String(now));
       if (news.incrementViews) {
         news.incrementViews(id).then(function (newViews) {
           if (newViews !== null && newViews !== undefined) {
