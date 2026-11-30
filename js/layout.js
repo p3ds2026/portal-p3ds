@@ -1,24 +1,26 @@
 // Header, menu navigasi, footer bersama, dan Visitor Counter
 (function () {
   const MENU = [
-    { label: "Beranda", href: "index.html", page: "beranda" },
-    { label: "Berita & Pengumuman", href: "berita.html", page: "berita" },
-    { label: "Agenda Kegiatan", href: "agenda.html", page: "agenda" },
-    { label: "Galeri", href: "galeri.html", page: "galeri" },
-    { label: "📜 Nostalgia", href: "nostalgia.html", page: "nostalgia" },
-    { label: "Kegiatan Sosial", href: "kegiatan-sosial.html", page: "sosial" },
-    { label: "Layanan & Pensiun", href: "layanan-kesehatan.html", page: "layanan" },
-    { label: "Panduan & Tips", href: "panduan.html", page: "panduan" },
-    { label: "Profil Anggota", href: "profil.html", page: "profil", access: "member" },
-    { label: "Notifikasi", href: "notifikasi.html", page: "notifikasi", access: "member" },
-    { label: "Administrator", href: "admin.html", page: "admin", access: "admin" },
+    { label: "Beranda", icon: "🏠", href: "index.html", page: "beranda" },
+    { label: "Berita & Pengumuman", icon: "📰", href: "berita.html", page: "berita" },
+    { label: "Agenda Kegiatan", icon: "📅", href: "agenda.html", page: "agenda" },
+    { label: "Galeri Foto & Video", icon: "🖼️", href: "galeri.html", page: "galeri" },
+    { label: "Album Nostalgia", icon: "📜", href: "nostalgia.html", page: "nostalgia" },
+    { label: "Kegiatan Sosial", icon: "🤝", href: "kegiatan-sosial.html", page: "sosial" },
+    { label: "Layanan & Pensiun", icon: "🏥", href: "layanan-kesehatan.html", page: "layanan" },
+    { label: "Panduan & Tips", icon: "💡", href: "panduan.html", page: "panduan" },
+    { label: "Profil Anggota", icon: "👤", href: "profil.html", page: "profil", access: "member", isGroupStart: true },
+    { label: "Notifikasi", icon: "🔔", href: "notifikasi.html", page: "notifikasi", access: "member" },
+    { label: "Administrator", icon: "⚙️", href: "admin.html", page: "admin", access: "admin" },
   ];
 
   function renderHeader(activePage) {
     const items = MENU.map((m) => {
       const hidden = m.access ? ' class="is-hidden"' : "";
       const active = m.page === activePage ? ' class="active"' : "";
-      return `<li data-access="${m.access || ""}"${hidden}><a href="${m.href}"${active}>${m.label}</a></li>`;
+      const groupAttr = m.isGroupStart ? ' data-group-start="true"' : "";
+      const iconHtml = m.icon ? `<span class="nav-icon">${m.icon}</span>` : "";
+      return `<li data-access="${m.access || ""}"${groupAttr}${hidden}><a href="${m.href}"${active}>${iconHtml}<span class="nav-label">${m.label}</span></a></li>`;
     }).join("");
 
     return `
