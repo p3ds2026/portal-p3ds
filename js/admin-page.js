@@ -1,6 +1,7 @@
 // Logika Halaman Administrator & Kelola Wilayah Korwil
 (function () {
   const { admin, auth, utils, korwil, nostalgia } = window.P3DS;
+  let currentAdminProfile = null;
   let membersList = [];
   let currentFilter = "all";
   let korwilSettings = { regions: [], assignments: {} };
@@ -146,9 +147,11 @@
               <button class="btn btn-small btn-success" data-action="status" data-id="${m.id}" data-val="active" type="button">Setujui</button>
               <button class="btn btn-small btn-danger" data-action="status" data-id="${m.id}" data-val="rejected" type="button">Tolak</button>
             ` : ""}
-            ${m.status === "active" ? `
-              <button class="btn btn-small btn-outline-dark" data-action="status" data-id="${m.id}" data-val="suspended" type="button">Nonaktifkan</button>
-            ` : ""}
+            ${m.status === "active" ? (
+              currentAdminProfile && m.id === currentAdminProfile.id
+                ? `<span class="meta" style="font-size:0.75rem; color:#64748b; font-weight:600;">(Akun Anda)</span>`
+                : `<button class="btn btn-small btn-outline-dark" data-action="status" data-id="${m.id}" data-val="suspended" type="button">Nonaktifkan</button>`
+            ) : ""}
             ${m.status === "suspended" || m.status === "rejected" ? `
               <button class="btn btn-small btn-success" data-action="status" data-id="${m.id}" data-val="active" type="button">Aktifkan</button>
             ` : ""}
@@ -182,7 +185,8 @@
   }
 
   document.addEventListener("DOMContentLoaded", async function () {
-    const profile = await auth.requireLogin();
+    currentAdminProfile = await auth.requireLogin();
+    const profile = currentAdminProfile;
     if (!profile) return;
 
     if (profile.role !== "admin" || profile.status !== "active") {
@@ -292,6 +296,20 @@
 
       const profileId = btn.dataset.id;
       const newStatus = btn.dataset.val;
+
+      if (currentAdminProfile && profileId === currentAdminProfile.id && newStatus === "suspended") {
+        alert("Peringatan: Anda tidak dapat menonaktifkan akun Anda sendiri!");
+        return;
+      }
+
+      const targetMember = membersList.find(m => m.id === profileId);
+      const name = targetMember ? targetMember.full_name : "pengguna ini";
+      const actionText = newStatus === "active" ? `mengaktifkan akun "${name}"` : (newStatus === "suspended" ? `menonaktifkan akun "${name}"` : `menolak pendaftaran "${name}"`);
+
+      if (!window.confirm(`Apakah Anda yakin ingin ${actionText}?`)) {
+        return;
+      }
+
       btn.disabled = true;
 
       const { error } = await admin.updateMemberStatus(profileId, newStatus);
@@ -311,6 +329,13 @@
       if (selRole) {
         const profileId = selRole.dataset.id;
         const newRole = selRole.value;
+
+        if (currentAdminProfile && profileId === currentAdminProfile.id && newRole !== "admin") {
+          alert("Peringatan: Anda tidak dapat menurunkan peran Admin untuk akun Anda sendiri!");
+          selRole.value = "admin";
+          return;
+        }
+
         selRole.disabled = true;
 
         if (newRole === "korwil") {
