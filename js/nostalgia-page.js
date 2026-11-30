@@ -198,11 +198,34 @@
           return;
         }
 
-        statusText.textContent = "⏳ Sedang mengunggah foto ke Supabase Storage...";
+        statusText.textContent = "⏳ Sedang mengunggah foto ke Google Drive...";
         statusText.style.color = "var(--navy)";
         btnSubmit.disabled = true;
 
         try {
+          let publicUrl = "";
+
+          // Prioritas 1: Unggah langsung ke Google Drive (Kapasitas 15 GB, hemat Supabase)
+          if (window.P3DS && window.P3DS.gdrive && window.P3DS.gdrive.uploadToDrive) {
+            try {
+              const driveRes = await window.P3DS.gdrive.uploadToDrive(file, "PORTAL PPDS - Album Nostalgia");
+              if (driveRes && driveRes.url) {
+                publicUrl = driveRes.url;
+                urlInput.value = publicUrl;
+                previewImg.src = publicUrl;
+                previewBox.classList.remove("is-hidden");
+                statusText.textContent = "✅ Foto berhasil disimpan ke Google Drive!";
+                statusText.style.color = "#1e8e3e";
+                btnSubmit.disabled = false;
+                return;
+              }
+            } catch (driveErr) {
+              console.warn("Gagal unggah Google Drive, mencoba fallback ke Supabase:", driveErr);
+            }
+          }
+
+          // Prioritas 2 (Fallback): Supabase Storage
+          statusText.textContent = "⏳ Mengunggah foto cadangan ke Supabase Storage...";
           const ext = file.name.split(".").pop().toLowerCase() || "jpg";
           const safeName = "nostalgia_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6) + "." + ext;
           const path = "nostalgia/" + safeName;
@@ -219,17 +242,17 @@
           }
 
           const { data: urlData } = db.storage.from("gallery-public").getPublicUrl(path);
-          const publicUrl = urlData ? urlData.publicUrl : "";
+          publicUrl = urlData ? urlData.publicUrl : "";
 
           urlInput.value = publicUrl;
           previewImg.src = publicUrl;
           previewBox.classList.remove("is-hidden");
           statusText.textContent = "✅ Foto berhasil diunggah!";
           statusText.style.color = "#1e8e3e";
-          btnSubmit.disabled = false;
         } catch (err) {
           statusText.textContent = "❌ Terjadi kesalahan saat mengunggah foto.";
           statusText.style.color = "#d93025";
+        } finally {
           btnSubmit.disabled = false;
         }
       });

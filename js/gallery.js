@@ -52,16 +52,42 @@
   // Mengubah daftar media menjadi alamat yang bisa ditampilkan
   async function mediaUrls(items, album) {
     if (!items.length) return [];
+
+    const results = new Array(items.length);
+    const needSupabase = [];
+
+    items.forEach(function (m, idx) {
+      if (m.file_path && (m.file_path.startsWith("http://") || m.file_path.startsWith("https://"))) {
+        results[idx] = m.file_path;
+      } else {
+        needSupabase.push({ item: m, idx: idx });
+      }
+    });
+
+    if (needSupabase.length === 0) {
+      return results;
+    }
+
     const bucket = bucketOf(album);
     if (album.visibility === "public") {
-      return items.map(function (m) {
-        return db.storage.from(bucket).getPublicUrl(m.file_path).data.publicUrl;
+      needSupabase.forEach(function (entry) {
+        results[entry.idx] = db.storage.from(bucket).getPublicUrl(entry.item.file_path).data.publicUrl;
+      });
+      return results;
+    }
+
+    const { data, error } = await db.storage.from(bucket)
+      .createSignedUrls(needSupabase.map(function (entry) { return entry.item.file_path; }), 3600);
+
+    if (error || !data) {
+      needSupabase.forEach(function (entry) { results[entry.idx] = ""; });
+    } else {
+      data.forEach(function (d, i) {
+        const targetIdx = needSupabase[i].idx;
+        results[targetIdx] = d.signedUrl || "";
       });
     }
-    const { data, error } = await db.storage.from(bucket)
-      .createSignedUrls(items.map(function (m) { return m.file_path; }), 3600);
-    if (error || !data) return items.map(function () { return ""; });
-    return data.map(function (d) { return d.signedUrl || ""; });
+    return results;
   }
 
   function validateFile(file) {
@@ -76,39 +102,70 @@
     const problem = validateFile(file);
     if (problem) return { error: problem };
 
+    let filePath = null;
+
+    // Prioritas 1: Unggah ke Google Drive melalui Google Apps Script (hemat kuota Supabase)
+    if (window.P3DS && window.P3DS.gdrive && window.P3DS.gdrive.uploadToDrive) {
+      try {
+        const folderName = "PORTAL PPDS - Galeri " + (album.title || "");
+        const driveRes = await window.P3DS.gdrive.uploadToDrive(file, folderName);
+        if (driveRes && driveRes.url) {
+          filePath = driveRes.url;
+        }
+      } catch (driveErr) {
+        console.warn("Upload GDrive gagal, beralih ke Supabase Storage:", driveErr);
+      }
+    }
+
     const bucket = bucketOf(album);
-    const path = album.id + "/" + crypto.randomUUID() + "." + ALLOWED[file.type];
-    const up = await db.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false });
-    if (up.error) return { error: "File gagal diunggah." };
+
+    // Prioritas 2 (Fallback): Supabase Storage jika GDrive belum diatur/gagal
+    if (!filePath) {
+      const path = album.id + "/" + crypto.randomUUID() + "." + ALLOWED[file.type];
+      const up = await db.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false });
+      if (up.error) return { error: "File gagal diunggah: " + (up.error.message || "") };
+      filePath = path;
+    }
 
     const mediaType = file.type.startsWith("video/") ? "video" : "photo";
     const ins = await db.from("gallery_media").insert({
       album_id: album.id, uploaded_by: userId, media_type: mediaType,
-      file_path: path, mime_type: file.type, file_size: file.size, caption: caption || null,
+      file_path: filePath, mime_type: file.type, file_size: file.size, caption: caption || null,
     });
     if (ins.error) {
-      await db.storage.from(bucket).remove([path]);
-      return { error: "Data file gagal disimpan." };
+      if (!filePath.startsWith("http")) {
+        await db.storage.from(bucket).remove([filePath]);
+      }
+      return { error: "Data file gagal disimpan ke database." };
     }
 
-    // Foto pertama pada album publik otomatis menjadi sampul
-    if (mediaType === "photo" && album.visibility === "public" && !album.cover_url) {
-      const url = db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
-      await updateAlbum(album.id, { cover_url: url });
-      album.cover_url = url;
+    // Foto pertama otomatis menjadi sampul album jika belum memiliki sampul
+    if (mediaType === "photo" && !album.cover_url) {
+      const coverUrl = filePath.startsWith("http")
+        ? filePath
+        : db.storage.from(bucket).getPublicUrl(filePath).data.publicUrl;
+      await updateAlbum(album.id, { cover_url: coverUrl });
+      album.cover_url = coverUrl;
     }
     return { error: null };
   }
 
   async function deleteMedia(item, album) {
-    await db.storage.from(bucketOf(album)).remove([item.file_path]);
+    if (item.file_path && !item.file_path.startsWith("http")) {
+      await db.storage.from(bucketOf(album)).remove([item.file_path]);
+    }
     return db.from("gallery_media").delete().eq("id", item.id);
   }
 
   async function deleteAlbum(album) {
     const { data } = await listMedia(album.id);
     if (data && data.length) {
-      await db.storage.from(bucketOf(album)).remove(data.map(function (m) { return m.file_path; }));
+      const localPaths = data.filter(function (m) {
+        return m.file_path && !m.file_path.startsWith("http");
+      }).map(function (m) { return m.file_path; });
+      if (localPaths.length) {
+        await db.storage.from(bucketOf(album)).remove(localPaths);
+      }
     }
     return db.from("gallery_albums").delete().eq("id", album.id);
   }

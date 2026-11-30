@@ -217,11 +217,31 @@ Keluarga Besar Pensiunan Pertamina Dumai – Sei Pakning (PPDS) turut berbelasun
           return;
         }
 
-        coverStatus.textContent = "⏳ Sedang mengunggah foto ke Supabase Storage...";
+        coverStatus.textContent = "⏳ Sedang mengunggah foto ke Google Drive...";
         coverStatus.style.color = "var(--navy)";
         btn.disabled = true;
 
         try {
+          let publicUrl = "";
+
+          // Prioritas 1: Unggah langsung ke Google Drive (Hemat kuota Supabase)
+          if (window.P3DS && window.P3DS.gdrive && window.P3DS.gdrive.uploadToDrive) {
+            try {
+              const driveRes = await window.P3DS.gdrive.uploadToDrive(file, "PORTAL PPDS - Foto Berita");
+              if (driveRes && driveRes.url) {
+                publicUrl = driveRes.url;
+                updateCoverPreview(publicUrl);
+                coverStatus.textContent = "✅ Foto berhasil disimpan ke Google Drive!";
+                coverStatus.style.color = "#1e8e3e";
+                return;
+              }
+            } catch (driveErr) {
+              console.warn("Gagal unggah Google Drive, mencoba fallback ke Supabase:", driveErr);
+            }
+          }
+
+          // Prioritas 2 (Fallback): Supabase Storage
+          coverStatus.textContent = "⏳ Mengunggah foto cadangan ke Supabase Storage...";
           const ext = file.name.split(".").pop().toLowerCase() || "jpg";
           const safeName = "berita-" + Date.now() + "-" + Math.random().toString(36).substring(2, 7) + "." + ext;
           const path = "berita/" + safeName;
@@ -241,9 +261,9 @@ Keluarga Besar Pensiunan Pertamina Dumai – Sei Pakning (PPDS) turut berbelasun
             .from("gallery-public")
             .getPublicUrl(path);
 
-          const publicUrl = urlData ? urlData.publicUrl : "";
+          publicUrl = urlData ? urlData.publicUrl : "";
           updateCoverPreview(publicUrl);
-          coverStatus.textContent = "✅ Foto berhasil diunggah ke Supabase Storage!";
+          coverStatus.textContent = "✅ Foto berhasil diunggah!";
           coverStatus.style.color = "#1e8e3e";
         } catch (err) {
           coverStatus.textContent = "❌ Terjadi kesalahan saat mengunggah foto.";
