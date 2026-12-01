@@ -33,6 +33,21 @@
   function getAlbum(id) {
     return db.from("gallery_albums").select(ALBUM_FIELDS).eq("id", id).maybeSingle();
   }
+  function getAlbumByEvent(eventId) {
+    return db.from("gallery_albums").select(ALBUM_FIELDS).eq("event_id", eventId).maybeSingle();
+  }
+  async function ensureEventAlbum(ev, userId) {
+    const existing = await getAlbumByEvent(ev.id);
+    if (existing.data) return { data: existing.data, error: null };
+    return createAlbum({
+      title: "Agenda: " + (ev.title || "Dokumentasi"),
+      description: ev.description || null,
+      cover_url: ev.cover_url || null,
+      event_id: ev.id,
+      visibility: ev.visibility || "public",
+      status: ev.status || "published",
+    }, userId);
+  }
   function countPublished() {
     return db.from("gallery_albums").select("id", { count: "exact", head: true }).eq("status", "published");
   }
@@ -98,7 +113,7 @@
     return null;
   }
 
-  async function uploadMedia(file, album, userId, caption) {
+  async function uploadMedia(file, album, userId, caption, customFolderName) {
     const problem = validateFile(file);
     if (problem) return { error: problem };
 
@@ -107,7 +122,7 @@
     // Prioritas 1: Unggah ke Google Drive melalui Google Apps Script (hemat kuota Supabase)
     if (window.P3DS && window.P3DS.gdrive && window.P3DS.gdrive.uploadToDrive) {
       try {
-        const folderName = "Galeri " + (album.title || "").trim();
+        const folderName = customFolderName || ("Galeri " + (album.title || "").trim());
         const driveRes = await window.P3DS.gdrive.uploadToDrive(file, folderName);
         if (driveRes && driveRes.url) {
           filePath = driveRes.url;
@@ -139,15 +154,16 @@
       return { error: "Data file gagal disimpan ke database." };
     }
 
+    const finalUrl = filePath.startsWith("http")
+      ? filePath
+      : db.storage.from(bucket).getPublicUrl(filePath).data.publicUrl;
+
     // Foto pertama otomatis menjadi sampul album jika belum memiliki sampul
     if (mediaType === "photo" && !album.cover_url) {
-      const coverUrl = filePath.startsWith("http")
-        ? filePath
-        : db.storage.from(bucket).getPublicUrl(filePath).data.publicUrl;
-      await updateAlbum(album.id, { cover_url: coverUrl });
-      album.cover_url = coverUrl;
+      await updateAlbum(album.id, { cover_url: finalUrl });
+      album.cover_url = finalUrl;
     }
-    return { error: null };
+    return { error: null, url: finalUrl, mediaType: mediaType };
   }
 
   async function deleteMedia(item, album) {
@@ -197,7 +213,8 @@
   }
 
   window.P3DS.gallery = {
-    latest, listPublished, listAll, getAlbum, countPublished, createAlbum, updateAlbum, deleteAlbum,
+    latest, listPublished, listAll, getAlbum, getAlbumByEvent, ensureEventAlbum,
+    countPublished, createAlbum, updateAlbum, deleteAlbum,
     listMedia, mediaUrls, uploadMedia, deleteMedia, validateFile, cardHtml, renderLatest,
   };
 })();

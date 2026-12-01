@@ -56,12 +56,15 @@
     const month = d.toLocaleDateString("id-ID", { month: "short" });
     const lock = ev.visibility === "member" ? '<span class="badge">Khusus Anggota</span>' : "";
     const cover = utils.safeUrl(ev.cover_url);
-    const isVideo = cover && cover.match(/\.(mp4|webm)(\?.*)?$/i);
+    const isDriveVideo = cover && /drive\.google\.com\/file\/d\/[^/]+\/preview/i.test(cover);
+    const isDirectVideo = cover && /\.(mp4|webm)(\?.*)?$/i.test(cover);
 
     const coverHtml = cover
-      ? (isVideo
-          ? `<div class="card-cover" style="position:relative;background:#000;display:flex;align-items:center;justify-content:center;"><video preload="metadata" src="${utils.escapeHtml(cover)}" style="width:100%;height:100%;object-fit:cover;"></video><span style="position:absolute;background:rgba(0,0,0,0.65);color:#ffd700;padding:4px 8px;border-radius:4px;font-size:0.75rem;font-weight:700;">▶ Video Agenda</span></div>`
-          : `<img class="card-cover" src="${utils.escapeHtml(cover)}" alt="${utils.escapeHtml(ev.title)}" loading="lazy">`)
+      ? (isDriveVideo
+          ? `<div class="card-cover" style="position:relative;background:linear-gradient(135deg,#0b2545,#1e293b);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0.35rem;color:#ffd700;"><span style="font-size:2.2rem;">🎥</span><span style="background:rgba(0,0,0,0.55);color:#ffd700;padding:4px 10px;border-radius:6px;font-size:0.78rem;font-weight:700;">▶ Video Agenda</span></div>`
+          : isDirectVideo
+            ? `<div class="card-cover" style="position:relative;background:#000;display:flex;align-items:center;justify-content:center;"><video preload="metadata" src="${utils.escapeHtml(cover)}" style="width:100%;height:100%;object-fit:cover;"></video><span style="position:absolute;background:rgba(0,0,0,0.65);color:#ffd700;padding:4px 8px;border-radius:4px;font-size:0.75rem;font-weight:700;">▶ Video Agenda</span></div>`
+            : `<img class="card-cover" src="${utils.escapeHtml(cover)}" alt="${utils.escapeHtml(ev.title)}" loading="lazy">`)
       : `<div class="card-cover placeholder-agenda" style="background:linear-gradient(135deg, #0b2545 0%, #1e3a5f 100%);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.15rem;gap:0.5rem;border-bottom:2px solid var(--gold);"><span>🗓️</span> Agenda PPDS</div>`;
 
     return `

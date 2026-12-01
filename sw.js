@@ -1,5 +1,5 @@
 // Service Worker untuk PORTAL PPDS (Progressive Web App)
-const CACHE_NAME = "p3ds-cache-v11";
+const CACHE_NAME = "p3ds-cache-v12";
 const STATIC_ASSETS = [
   "/",
   "/index.html",

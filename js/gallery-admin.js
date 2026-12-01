@@ -55,8 +55,11 @@
     if (!mediaItems.length) { grid.innerHTML = '<div class="empty">Belum ada file di album ini.</div>'; return; }
     grid.innerHTML = mediaItems.map(function (m, i) {
       const url = utils.safeUrl(urls[i]);
+      const isDrivePreview = /drive\.google\.com\/file\/d\/[^/]+\/preview/i.test(url || "");
       const thumb = !url ? "" : m.media_type === "video"
-        ? `<video preload="metadata" src="${utils.escapeHtml(url)}"></video>`
+        ? (isDrivePreview
+            ? `<iframe src="${utils.escapeHtml(url)}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:180px;border:0;background:#000;"></iframe>`
+            : `<video controls preload="metadata" src="${utils.escapeHtml(url)}"></video>`)
         : `<img src="${utils.escapeHtml(url)}" alt="" loading="lazy">`;
       return `<div class="media-item">${thumb}
         <div class="media-caption">${utils.escapeHtml(m.caption || "")}</div>

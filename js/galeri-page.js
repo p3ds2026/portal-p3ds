@@ -111,17 +111,23 @@
 
     const grid = allMedia.map(function (m) {
       const isVideo = m.type === "video";
+      const isDrivePreview = /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)\/preview/i.test(m.thumbnailUrl || "");
+      const driveIdMatch = (m.thumbnailUrl || "").match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)\/preview/i) ||
+                           (m.thumbnailUrl || "").match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i);
+      const dlUrl = driveIdMatch ? ("https://drive.google.com/uc?export=download&id=" + driveIdMatch[1]) : m.downloadUrl;
       const cap = m.caption ? `<div class="media-caption">${utils.escapeHtml(m.caption)}</div>` : "";
       const media = isVideo
-        ? `<video controls preload="metadata" src="${utils.escapeHtml(m.downloadUrl)}"></video>`
-        : `<a href="${utils.escapeHtml(m.downloadUrl)}" target="_blank" rel="noopener"><img src="${utils.escapeHtml(m.thumbnailUrl)}" alt="${utils.escapeHtml(m.caption || album.title)}" loading="lazy"></a>`;
+        ? (isDrivePreview
+            ? `<iframe src="${utils.escapeHtml(m.thumbnailUrl)}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:220px;border:0;background:#000;"></iframe>`
+            : `<video controls preload="metadata" src="${utils.escapeHtml(dlUrl)}"></video>`)
+        : `<a href="${utils.escapeHtml(dlUrl)}" target="_blank" rel="noopener"><img src="${utils.escapeHtml(m.thumbnailUrl)}" alt="${utils.escapeHtml(m.caption || album.title)}" loading="lazy"></a>`;
 
       return `
         <div class="media-item">
           ${media}
           ${cap}
           <div style="padding:0.5rem;text-align:center;background:#fafbfc;border-top:1px solid #dbe2ec;">
-            <button class="btn btn-small btn-download" type="button" style="width:100%;background:#0b2545;color:#fff;border-radius:6px;padding:8px;font-weight:bold;cursor:pointer;" data-url="${utils.escapeHtml(m.downloadUrl)}" data-filename="${utils.escapeHtml(m.filename)}">
+            <button class="btn btn-small btn-download" type="button" style="width:100%;background:#0b2545;color:#fff;border-radius:6px;padding:8px;font-weight:bold;cursor:pointer;" data-url="${utils.escapeHtml(dlUrl)}" data-filename="${utils.escapeHtml(m.filename)}">
               ⬇ Unduh ${isVideo ? "Video" : "Foto"} (Ukuran Asli)
             </button>
           </div>

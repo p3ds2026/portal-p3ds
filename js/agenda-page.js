@@ -1,6 +1,33 @@
 // Logika halaman agenda.html: daftar agenda atau detail satu agenda (?id=...)
+// Mendukung Foto Sampul + Galeri Banyak Foto & Video Dokumentasi Agenda dari Google Drive
 (function () {
-  const { events, utils } = window.P3DS;
+  const { events, gallery, utils } = window.P3DS;
+
+  function isDrivePreviewUrl(url) {
+    return !!(url && /drive\.google\.com\/file\/d\/[^/]+\/preview/i.test(url));
+  }
+
+  function isDirectVideoUrl(url) {
+    return !!(url && /\.(mp4|webm)(\?.*)?$/i.test(url));
+  }
+
+  function getDownloadUrl(url) {
+    if (window.P3DS && window.P3DS.gdrive && window.P3DS.gdrive.getDownloadUrl) {
+      return window.P3DS.gdrive.getDownloadUrl(url);
+    }
+    return url;
+  }
+
+  function renderCoverHtml(cover, title) {
+    if (!cover) return "";
+    if (isDrivePreviewUrl(cover)) {
+      return `<iframe src="${utils.escapeHtml(cover)}" allow="autoplay; fullscreen" allowfullscreen style="width:100%; height:420px; border:0; border-radius:8px; margin:1rem 0; background:#000;"></iframe>`;
+    }
+    if (isDirectVideoUrl(cover)) {
+      return `<video controls src="${utils.escapeHtml(cover)}" style="width:100%; max-height:420px; border-radius:8px; margin:1rem 0; background:#000;"></video>`;
+    }
+    return `<img class="article-cover" src="${utils.escapeHtml(cover)}" alt="${utils.escapeHtml(title || "")}">`;
+  }
 
   async function showDetail(id) {
     const box = document.getElementById("detail");
@@ -16,6 +43,53 @@
     }
     const cover = utils.safeUrl(data.cover_url);
     document.title = data.title + " – PORTAL PPDS";
+
+    // Ambil foto & video dokumentasi agenda (jika ada)
+    let mediaSectionHtml = "";
+    if (gallery && gallery.getAlbumByEvent) {
+      const { data: album } = await gallery.getAlbumByEvent(data.id);
+      if (album) {
+        const { data: items } = await gallery.listMedia(album.id);
+        if (items && items.length) {
+          const urls = await gallery.mediaUrls(items, album);
+          const cards = items.map(function (m, i) {
+            const url = utils.safeUrl(urls[i]);
+            if (!url) return "";
+            const isVideo = m.media_type === "video" || isDrivePreviewUrl(url) || isDirectVideoUrl(url);
+            const dlUrl = getDownloadUrl(url);
+            const cap = m.caption ? `<div class="media-caption">${utils.escapeHtml(m.caption)}</div>` : "";
+            let mediaEl = "";
+            if (isVideo) {
+              if (isDrivePreviewUrl(url)) {
+                mediaEl = `<iframe src="${utils.escapeHtml(url)}" allow="autoplay; fullscreen" allowfullscreen style="width:100%; height:220px; border:0; background:#000;"></iframe>`;
+              } else {
+                mediaEl = `<video controls preload="metadata" src="${utils.escapeHtml(url)}" style="width:100%; max-height:240px; background:#000;"></video>`;
+              }
+            } else {
+              mediaEl = `<a href="${utils.escapeHtml(dlUrl)}" target="_blank" rel="noopener"><img src="${utils.escapeHtml(url)}" alt="${utils.escapeHtml(m.caption || data.title)}" loading="lazy"></a>`;
+            }
+            return `
+              <div class="media-item">
+                ${mediaEl}
+                ${cap}
+                <div style="padding:0.5rem; text-align:center; background:#fafbfc; border-top:1px solid #dbe2ec;">
+                  <a class="btn btn-small" href="${utils.escapeHtml(dlUrl)}" target="_blank" rel="noopener" style="display:block; width:100%; background:#0b2545; color:#fff; border-radius:6px; padding:7px; font-weight:700; text-decoration:none; font-size:0.84rem;">
+                    ⬇ Unduh ${isVideo ? "Video" : "Foto"}
+                  </a>
+                </div>
+              </div>`;
+          }).filter(Boolean).join("");
+
+          if (cards) {
+            mediaSectionHtml = `
+              <section style="margin-top: 2rem;">
+                <h2 style="margin-bottom:0.5rem;">📸 Dokumentasi Foto & Video Kegiatan (${items.length})</h2>
+                <div class="media-grid">${cards}</div>
+              </section>`;
+          }
+        }
+      }
+    }
 
     const pageUrl = window.location.href;
     const waktuText = utils.formatDateTime(data.start_at) + (data.end_at ? " s.d. " + utils.formatDateTime(data.end_at) : "");
@@ -41,8 +115,9 @@
         <p class="meta"><strong>Waktu:</strong> ${utils.formatDateTime(data.start_at)}
           ${data.end_at ? " s.d. " + utils.formatDateTime(data.end_at) : ""}<br>
           ${data.location ? "<strong>Tempat:</strong> " + utils.escapeHtml(data.location) : ""}</p>
-        ${cover ? (cover.match(/\.(mp4|webm)(\?.*)?$/i) ? `<video controls src="${utils.escapeHtml(cover)}" style="width:100%; max-height:420px; border-radius:8px; margin:1rem 0; background:#000;"></video>` : `<img class="article-cover" src="${utils.escapeHtml(cover)}" alt="">`) : ""}
+        ${renderCoverHtml(cover, data.title)}
         <div class="article-content">${utils.escapeHtml(data.description || "")}</div>
+        ${mediaSectionHtml}
         ${shareBoxHtml}
       </article>`;
   }

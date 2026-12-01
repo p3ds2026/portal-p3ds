@@ -52,14 +52,38 @@
       throw new Error(json ? (json.error || "Gagal mengunggah ke Google Drive.") : "Respon server tidak valid.");
     }
 
+    const isVideo = file.type && file.type.startsWith("video/");
+    const videoPreviewUrl = json.fileId
+      ? ("https://drive.google.com/file/d/" + json.fileId + "/preview")
+      : (json.downloadUrl || json.url);
+
     return {
+      success: true,
       fileId: json.fileId,
-      url: json.url || json.thumbnailUrl,
+      isVideo: isVideo,
+      url: isVideo ? videoPreviewUrl : (json.url || json.thumbnailUrl),
       thumbnailUrl: json.thumbnailUrl,
       downloadUrl: json.downloadUrl
     };
   }
 
+  function extractDriveFileId(url) {
+    if (!url) return null;
+    const str = String(url);
+    const m1 = str.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+    if (m1) return m1[1];
+    const m2 = str.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (m2) return m2[1];
+    const m3 = str.match(/drive\.google\.com\/.*[?&]id=([a-zA-Z0-9_-]+)/);
+    if (m3) return m3[1];
+    return null;
+  }
+
+  function getDownloadUrl(url) {
+    const id = extractDriveFileId(url);
+    return id ? ("https://drive.google.com/uc?export=download&id=" + id) : url;
+  }
+
   window.P3DS = window.P3DS || {};
-  window.P3DS.gdrive = { uploadToDrive, fileToBase64 };
+  window.P3DS.gdrive = { uploadToDrive, fileToBase64, extractDriveFileId, getDownloadUrl };
 })();
