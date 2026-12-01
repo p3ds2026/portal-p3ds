@@ -41,7 +41,7 @@
         <p class="meta"><strong>Waktu:</strong> ${utils.formatDateTime(data.start_at)}
           ${data.end_at ? " s.d. " + utils.formatDateTime(data.end_at) : ""}<br>
           ${data.location ? "<strong>Tempat:</strong> " + utils.escapeHtml(data.location) : ""}</p>
-        ${cover ? `<img class="article-cover" src="${utils.escapeHtml(cover)}" alt="">` : ""}
+        ${cover ? (cover.match(/\.(mp4|webm)(\?.*)?$/i) ? `<video controls src="${utils.escapeHtml(cover)}" style="width:100%; max-height:420px; border-radius:8px; margin:1rem 0; background:#000;"></video>` : `<img class="article-cover" src="${utils.escapeHtml(cover)}" alt="">`) : ""}
         <div class="article-content">${utils.escapeHtml(data.description || "")}</div>
         ${shareBoxHtml}
       </article>`;
