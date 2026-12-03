@@ -204,6 +204,30 @@
   // Pengelolaan Fitur PWA (Progressive Web App)
   let deferredPrompt = null;
 
+  // Tangkap event pemasangan aplikasi sedini mungkin (sebelum DOMContentLoaded selesai)
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (document.readyState !== "loading") {
+      showPwaInstallBanner();
+    }
+  });
+
+  // Sembunyikan banner & tombol pasang secara otomatis setelah aplikasi berhasil terpasang
+  window.addEventListener("appinstalled", function () {
+    deferredPrompt = null;
+    hidePwaInstallUi();
+  });
+
+  function hidePwaInstallUi() {
+    const banner = document.getElementById("pwa-install-banner");
+    if (banner) banner.remove();
+    const btnMenuInstall = document.getElementById("nav-btn-install-pwa");
+    if (btnMenuInstall && btnMenuInstall.parentElement) {
+      btnMenuInstall.parentElement.style.display = "none";
+    }
+  }
+
   function initPWA() {
     // 1. Pastikan meta & manifest terpasang di <head>
     if (!document.querySelector("link[rel='manifest']")) {
@@ -233,33 +257,39 @@
 
     // 2. Daftarkan Service Worker
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", function () {
+      const registerSW = function () {
         navigator.serviceWorker.register("/sw.js").then(function (reg) {
           console.log("PWA Service Worker registered:", reg.scope);
         }).catch(function (err) {
           console.warn("PWA Service Worker registration:", err);
         });
-      });
+      };
+      if (document.readyState === "complete") {
+        registerSW();
+      } else {
+        window.addEventListener("load", registerSW);
+      }
     }
 
-    // 3. Tangkap event pemasangan aplikasi (Chrome, Edge, Samsung Internet)
-    window.addEventListener("beforeinstallprompt", function (e) {
-      e.preventDefault();
-      deferredPrompt = e;
-      showPwaInstallBanner();
-    });
-
-    // 4. Periksa apakah sudah terpasang (mode Standalone)
+    // 3. Periksa apakah aplikasi sudah terpasang & dibuka dari Layar Utama (Standalone)
     const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
     if (isStandalone) {
+      hidePwaInstallUi();
       return;
     }
 
-    // Sambungkan tombol pasang di menu
+    // Jika event beforeinstallprompt sudah tertangkap lebih awal, tampilkan banner
+    if (deferredPrompt) {
+      showPwaInstallBanner();
+    }
+
+    // 4. Sambungkan tombol pasang di menu HP
     const btnMenuInstall = document.getElementById("nav-btn-install-pwa");
     if (btnMenuInstall) {
       btnMenuInstall.addEventListener("click", function (e) {
         e.preventDefault();
+        const nav = document.getElementById("main-nav");
+        if (nav) nav.classList.remove("open");
         triggerPwaInstall();
       });
     }
@@ -270,18 +300,39 @@
       deferredPrompt.prompt();
       deferredPrompt.userChoice.then(function (choice) {
         if (choice.outcome === "accepted") {
-          const banner = document.getElementById("pwa-install-banner");
-          if (banner) banner.remove();
+          hidePwaInstallUi();
         }
         deferredPrompt = null;
       });
+      return;
+    }
+
+    const ua = navigator.userAgent || "";
+    const isIos = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+    const isInAppBrowser = /WhatsApp|FBAN|FBAV|Instagram|Line\/|;\s*wv\)/i.test(ua);
+
+    if (isInAppBrowser) {
+      alert(
+        "📲 Anda sedang membuka Portal di dalam browser WhatsApp/media sosial.\n\n" +
+        "Agar bisa dipasang jadi aplikasi di HP:\n" +
+        "1. Tekan titik tiga (⋮) di pojok kanan atas layar.\n" +
+        "2. Pilih 'Buka di Chrome' (Android) atau 'Buka di Safari' (iPhone).\n" +
+        "3. Setelah terbuka di browser utama, tekan lagi menu 'Pasang Aplikasi di HP'."
+      );
+    } else if (isIos) {
+      alert(
+        "📲 Cara Pasang di iPhone / iPad:\n" +
+        "1. Tekan tombol Bagikan (ikon kotak panah atas ⎋) di bagian bawah Safari.\n" +
+        "2. Geser ke bawah lalu pilih 'Tambahkan ke Layar Utama' (Add to Home Screen).\n" +
+        "3. Tekan 'Tambah' di pojok kanan atas."
+      );
     } else {
-      const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-      if (isIos) {
-        alert("📲 Cara Pasang di iPhone/iPad:\n1. Tekan tombol Bagikan (Share ⎋) di bilah bawah Safari.\n2. Geser ke bawah lalu pilih 'Tambahkan ke Layar Utama' (Add to Home Screen).\n3. Tekan 'Tambah' di pojok kanan atas.");
-      } else {
-        alert("📲 Untuk memasang di layar utama HP:\nBuka menu browser Anda (titik tiga ⋮ di pojok kanan atas), lalu pilih 'Tambahkan ke Layar Utama' atau 'Pasang Aplikasi'.");
-      }
+      alert(
+        "📲 Cara Pasang Aplikasi PORTAL PPDS di HP:\n" +
+        "1. Tekan menu titik tiga (⋮) di pojok kanan atas browser Chrome/Edge.\n" +
+        "2. Pilih 'Tambahkan ke Layar Utama' atau 'Pasang Aplikasi' (Install app).\n" +
+        "3. Tekan 'Pasang' / 'Tambah'. Ikon PORTAL PPDS akan muncul di layar HP Anda!"
+      );
     }
   }
 
