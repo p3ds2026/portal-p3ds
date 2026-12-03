@@ -223,8 +223,11 @@
     const banner = document.getElementById("pwa-install-banner");
     if (banner) banner.remove();
     const btnMenuInstall = document.getElementById("nav-btn-install-pwa");
-    if (btnMenuInstall && btnMenuInstall.parentElement) {
-      btnMenuInstall.parentElement.style.display = "none";
+    if (btnMenuInstall) {
+      btnMenuInstall.textContent = "✅ Aplikasi Sudah Terpasang di HP";
+      btnMenuInstall.style.color = "#86efac";
+      btnMenuInstall.style.cursor = "default";
+      btnMenuInstall.onclick = function (e) { e.preventDefault(); };
     }
   }
 

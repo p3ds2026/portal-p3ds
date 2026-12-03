@@ -277,7 +277,8 @@ img { max-width: 100%; display: block; }
     background: #0a1f3d;
     border-bottom: 3px solid var(--gold);
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
-    max-height: calc(100vh - 120px);
+    max-height: calc(100vh - 135px);
+    max-height: calc(100dvh - 135px);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
@@ -291,8 +292,8 @@ img { max-width: 100%; display: block; }
   }
   .main-nav ul {
     flex-direction: column;
-    padding: 0.6rem 0.85rem 0.9rem;
-    gap: 0.25rem;
+    padding: 0.5rem 0.85rem 2.25rem;
+    gap: 0.18rem;
   }
   .main-nav li {
     margin: 0;
@@ -300,9 +301,9 @@ img { max-width: 100%; display: block; }
   .main-nav a {
     display: flex;
     align-items: center;
-    padding: 0.72rem 1rem;
+    padding: 0.58rem 0.95rem;
     color: #e2e8f0;
-    font-size: 0.95rem;
+    font-size: 0.94rem;
     font-weight: 600;
     border-radius: 8px;
     border-left: 3px solid transparent;
